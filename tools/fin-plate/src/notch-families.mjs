@@ -3,6 +3,8 @@ import { family, initial } from './schedule.mjs';
 
 const series=['UB','UC'];
 const axes=['Lt','dt','Lb','db'];
+export const unavailableMessage=names=>'Notch schedules cover '+series.join(' and ')
+  +' families only. Replace unavailable families: '+names.join(', ')+'.';
 const label=pair=>pair.support.name+' → '+pair.beam.name;
 
 export function notchFamilies(sections){
@@ -46,13 +48,13 @@ export function generateNotchFamilies(input,sections){
   const catalogue=notchFamilies(sections);
   const families=names=>[...new Set(names)].map(name=>({name,profiles:catalogue.get(name)}));
   const supports=families(c.supportFamilies??[]),beams=families(c.beamFamilies??[]);
-  if(!supports.length||!beams.length||[...supports,...beams].some(group=>!group.profiles)){
-    throw Error('Select supporting and supported beam families.');
-  }
+  const unavailable=[...new Set([...supports,...beams].filter(group=>!group.profiles).map(group=>group.name))];
+  if(unavailable.length)throw Error(unavailableMessage(unavailable));
+  if(!supports.length||!beams.length)throw Error('Select supporting and supported beam families.');
   if(!Number.isFinite(c.step)||c.step<=0)throw Error('Enter a positive rounding increment.');
   const pairs=[],notches=new Map();
   let combinationsChecked=0;
-  for(const beam of beams) for(const support of supports){
+  for(const support of supports) for(const beam of beams){
     const combinations=beam.profiles.flatMap(b=>support.profiles.map(s=>({support:s,beam:b,cope:resolveCope(s.values,b.values,c)})));
     const envelope=Object.fromEntries(axes.map(key=>[key,Math.max(...combinations.map(pair=>pair.cope[key]))]));
     const dimensions=Object.fromEntries(axes.map(key=>[key,combinations.find(pair=>Math.abs(pair.cope[key]-envelope[key])<1e-8)]));

@@ -113,3 +113,49 @@ test('notch matrix puts supporting UB/UC families on rows and supported UB/UC fa
   await matrix.locator('tbody tr').nth(1).getByRole('button').nth(1).click();
   await expect(page.locator('#notch-pair-label')).toHaveText('UB610 → UB457');
 });
+
+test('reopened notch designs keep unavailable families until the user replaces them',async({page})=>{
+  await page.goto('./t/fin-plate/');
+  await page.getByRole('button',{name:'Beam-to-Beam with Notch'}).click();
+  const supporting=page.getByLabel('Supporting beam families',{exact:true});
+  await supporting.selectOption('UB533');
+  await page.getByLabel('Supported beam families',{exact:true}).selectOption('UB406');
+  const shell=page.getByRole('navigation',{name:'Design workspace'});
+  await shell.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(shell.getByText('Design saved.')).toBeVisible();
+  await page.evaluate(async()=>{
+    const db=await new Promise((resolve,reject)=>{
+      const req=indexedDB.open('mcalc-platform');
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });
+    const designs=await new Promise(resolve=>{const r=db.transaction('designs').objectStore('designs').getAll();r.onsuccess=()=>resolve(r.result);});
+    const legacy=node=>{
+      if(!node||typeof node!=='object')return false;
+      if(Array.isArray(node.notchCriteria?.supportFamilies)){node.notchCriteria.supportFamilies.push('IPE300');return true;}
+      return Object.values(node).some(legacy);
+    };
+    const design=designs.find(legacy);
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('designs','readwrite');tx.objectStore('designs').put(design);
+      tx.oncomplete=resolve;tx.onerror=reject;
+    });
+    db.close();
+  });
+  await page.reload();
+  const error=page.locator('#notch-error');
+  await expect(error).toHaveText('Notch schedules cover UB and UC families only. Replace unavailable families: IPE300.');
+  await expect(supporting).toHaveValues(['UB533']);
+  await page.getByRole('button',{name:'Generate Notch Schedule'}).click();
+  await expect(error).toContainText('IPE300');
+  await expect(page.locator('#notch-result')).toBeHidden();
+  await page.getByLabel('Supported beam restraint').selectOption('restrained');
+  await expect(error).toContainText('IPE300');
+  await shell.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(shell.getByText('Design saved.')).toBeVisible();
+  await page.reload();
+  await expect(error).toContainText('IPE300');
+  await supporting.selectOption(['UB533','UB610']);
+  await expect(error).toBeEmpty();
+  await page.getByRole('button',{name:'Generate Notch Schedule'}).click();
+  await expect(page.locator('#notch-matrix').getByRole('rowheader')).toHaveText(['UB533','UB610']);
+});

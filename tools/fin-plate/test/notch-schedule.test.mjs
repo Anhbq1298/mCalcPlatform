@@ -81,3 +81,13 @@ test('family schedule checks every real pair with a common cope and bolt layout'
   assert.equal(clash.pairs[0].cope.Lt,160);
   assert.ok(clash.pairs[0].cells.every(cell=>cell.status==='Clash'&&!cell.g));
 });
+
+test('family schedule orders pairs by supporting family and refuses non-UB/UC families',async()=>{
+  const {generateNotchFamilies,notchFamilies}=await import('../src/notch-families.mjs');
+  assert.ok([...notchFamilies(catalogue).keys()].every(name=>/^(UB|UC)\d+$/.test(name)));
+  const options={supportFamilies:['UB533','UB610'],beamFamilies:['UB406','UB457'],loads:[100],restraint:'restrained'};
+  const m=generateNotchFamilies(options,catalogue);
+  assert.deepEqual(m.pairs.map(p=>p.support.name+'/'+p.beam.name),['UB533/UB406','UB533/UB457','UB610/UB406','UB610/UB457']);
+  assert.throws(()=>generateNotchFamilies({...options,supportFamilies:['UB533','IPE300']},catalogue),
+    /UB and UC families only\. Replace unavailable families: IPE300\./);
+});

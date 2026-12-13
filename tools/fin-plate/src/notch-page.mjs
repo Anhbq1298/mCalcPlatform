@@ -1,7 +1,7 @@
 import { notchDefaults } from './notch-schedule.mjs';
 import { markDefinition } from './project-marks.mjs';
 import { notchTypical, pairPlan, pairSection, plateTypical } from './notch-drawings.mjs';
-import { generateNotchFamilies, notchFamilies } from './notch-families.mjs';
+import { generateNotchFamilies, notchFamilies, unavailableMessage } from './notch-families.mjs';
 import { family, initial } from './schedule.mjs';
 import { worksheet } from './report.mjs';
 
@@ -52,6 +52,8 @@ const boltFields=[['thickness','Plate thickness (mm)'],['weldLeg','Weld leg (mm)
 
 export function notchPage(sections,register){
   let data,result,selected,serial=0;
+  // Saved families outside the catalogue stay in the design until the user edits that picker.
+  const pending={supports:[],beams:[]};
   const panel=$('notch-app'), form=$('notch-criteria'), out=$('notch-result'), error=$('notch-error');
   const catalogue=notchFamilies(sections);
   for(const id of ['notch-supports','notch-beams']){
@@ -67,7 +69,12 @@ export function notchPage(sections,register){
     select.id='notch-'+key;select.append(...values.map(value=>new Option('S'+value,value)));
     item.append(select);$('notch-limits').append(item);
   }
-  function invalidate(){serial++;result=selected=null;out.hidden=true;error.textContent='';}
+  const unresolved=()=>[...new Set([...pending.supports,...pending.beams])];
+  function invalidate(){
+    serial++;result=selected=null;out.hidden=true;
+    error.textContent=unresolved().length?unavailableMessage(unresolved()):'';
+  }
+  for(const key of ['supports','beams'])$('notch-'+key).addEventListener('input',()=>{pending[key]=[];});
   form.addEventListener('input',invalidate);
   $('notch-standard').onclick=()=>{$('notch-maxTopLength').value=130;$('notch-maxTopDepth').value=50;invalidate();};
   $('notch-extended').onclick=()=>{$('notch-maxTopLength').value=160;$('notch-maxTopDepth').value=50;invalidate();};
@@ -78,7 +85,8 @@ export function notchPage(sections,register){
     return {...data,...Object.fromEntries([...fields,...boltFields].map(([key])=>[key,number(key)])),beamFy,supportFy,
       beamFu:beamFy===275?410:470,supportFu:supportFy===275?410:470,
       restraint:$('notch-restraint').value,loads:$('notch-loads').value.split(',').map(Number),
-      supportFamilies:series('notch-supports'),beamFamilies:series('notch-beams')};
+      supportFamilies:[...series('notch-supports'),...pending.supports],
+      beamFamilies:[...series('notch-beams'),...pending.beams]};
   }
   function inspect(pair,cell){
     selected=pair;
@@ -105,7 +113,7 @@ export function notchPage(sections,register){
   function matrix(){
     const index=Number($('notch-band').value);
     const rows=result.supports.map((support,i)=>[support.name,...result.beams.map((_,j)=>{
-      const pair=result.pairs[j*result.supports.length+i], cell=pair.cells[index];
+      const pair=result.pairs[i*result.beams.length+j], cell=pair.cells[index];
       const button=el('button',cell.mark?pair.notchMark+' / '+cell.mark:cell.status);
       button.type='button';button.onclick=()=>inspect(pair,cell);
       return button;
@@ -140,15 +148,13 @@ export function notchPage(sections,register){
       for(const [key] of [...fields,...boltFields])$('notch-'+key).value=data[key];
       for(const key of ['beamFy','supportFy','restraint'])$('notch-'+key).value=data[key];
       $('notch-loads').value=data.loads.join(', ');
-      const unavailable=new Set();
       for(const [key,field] of [['supports','supportFamilies'],['beams','beamFamilies']]){
-        const migrated=sections.filter(section=>data[key]?.includes(section.id)).map(family);
+        const migrated=[...new Set(sections.filter(section=>data[key]?.includes(section.id)).map(family))];
         const selectedFamilies=data[field]??migrated;
-        for(const name of selectedFamilies)if(!catalogue.has(name))unavailable.add(name);
+        pending[key]=selectedFamilies.filter(name=>!catalogue.has(name));
         for(const option of $('notch-'+key).options)option.selected=selectedFamilies.includes(option.value);
       }
       invalidate();panel.hidden=false;
-      if(unavailable.size)error.textContent='Select UB or UC replacements for unavailable families: '+[...unavailable].join(', ')+'.';
     },
     snapshot:values,
     report(){
