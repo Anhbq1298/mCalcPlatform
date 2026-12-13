@@ -6,12 +6,14 @@ const cases = [
   ['t/steel-beam-column/', 'Steel beam-column check'],
   ['t/composite-beam/', 'Composite check'],
   ['t/mbcolumn-lite/', 'Concrete check'],
+  ['t/pad-footing/', 'Pad footing check'],
+  ['t/seismic-forces/', 'Seismic check'],
 ];
 
 test('opens, saves and reopens each integrated tool under a Pages project path', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Engineering Design Tools' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'New design' })).toHaveCount(8);
+  await expect(page.getByRole('link', { name: 'New design' })).toHaveCount(10);
   const beamIcon = module => page.locator('.thumbnail[data-module="' + module + '"] i:nth-child(2)');
   const profileStyle = element => {
     const { width, height, clipPath, backgroundColor } = getComputedStyle(element);
@@ -26,6 +28,11 @@ test('opens, saves and reopens each integrated tool under a Pages project path',
     await shell.getByLabel('Design name').fill(name, { timeout: 45000 });
     if (route.includes('mbcolumn-lite')) await page.locator('#b').fill('700');
     if (route.includes('steel-beam-column')) await page.getByLabel('Family', { exact: true }).selectOption('UB');
+    if (route.includes('pad-footing')) await page.locator('#h').fill('700');
+    if (route.includes('seismic-forces')) {
+      await page.getByRole('button', { name: 'Components · non-LFRS' }).click();
+      await page.locator('#profile').selectOption('ec');
+    }
     await shell.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(shell.getByText('Design saved.')).toBeVisible();
     await expect(page).toHaveURL(/\?design=[a-z0-9-]+$/);
@@ -34,6 +41,11 @@ test('opens, saves and reopens each integrated tool under a Pages project path',
     await expect(shell.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
     if (route.includes('mbcolumn-lite')) await expect(page.locator('#b')).toHaveValue('700');
     if (route.includes('steel-beam-column')) await expect(page.getByLabel('Family', { exact: true })).toHaveValue('UB');
+    if (route.includes('pad-footing')) await expect(page.locator('#h')).toHaveValue('700');
+    if (route.includes('seismic-forces')) {
+      await expect(page.locator('#profile')).toHaveValue('ec');
+      await expect(page.locator('#tabComp')).toHaveClass(/active/);
+    }
     await expect(shell.getByText(/unavailable|invalid|did not/i)).toHaveCount(0);
   }
 

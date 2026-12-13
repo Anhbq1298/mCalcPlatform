@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mPadFooting</title>
+</head>
+<body>
+  <header class="titlebar pad-header">
+    <h1><b>m<span>Pad</span>Footing</b></h1>
+    <small>ISOLATED RC FOUNDATION · EN 1992-1-1 / EN 1997-1</small>
+    <div class="sp"></div>
+    <output id="calculation-status" aria-live="polite">Preparing</output>
+  </header>
+  <div class="toolbar">
+    <button type="button" data-action="benchmark" data-index="0">Load MPA example</button>
+    <button type="button" data-action="benchmark" data-index="1">Load eccentric example</button>
+    <button type="button" data-action="import">Import v1.0 file</button>
+    <input type="file" id="legacy-file" accept=".json,.mpf" hidden>
+    <button type="button" class="primary" id="printBtn" data-action="print">Print A4 report</button>
+    <span class="hint">Blue text = editable · SI units · automatic calculation</span>
+  </div>
+  <div class="case-tools">
+    <label>Project <input id="projectName" placeholder="Project name"></label>
+    <label>Footing <input id="footingId" value="F01"></label>
+    <label>Load case <input id="caseName" value="LC 1"></label>
+    <button type="button" data-action="add-case">+ Save load case to batch</button>
+  </div>
+  <main>
+    <aside id="inputs" aria-label="Design inputs"></aside>
+    <section class="workspace">
+      <div class="visuals">
+        <div class="panel"><div class="heading">ULS · Pressure diagrams</div><div id="plan"></div></div>
+        <div class="panel"><div class="heading">SLS · Pressure diagrams</div><div id="section"></div></div>
+      </div>
+      <aside class="result-rail">
+        <div class="metrics" id="metrics" aria-live="polite"></div>
+        <div class="panel">
+          <div class="heading">Design scope / messages</div>
+          <details class="scope-details">
+            <summary>Review assumptions and limitations</summary>
+            <div id="warnings"></div>
+          </details>
+        </div>
+      </aside>
+      <div class="panel result-sheet">
+        <div class="tabs" id="tabs" role="tablist">
+          <button type="button" class="active" data-tab="summary">Design summary</button>
+          <button type="button" data-tab="punch">Punching</button>
+          <button type="button" data-tab="details">Calculation report</button>
+          <button type="button" data-tab="batch">Batch cases</button>
+          <button type="button" data-tab="printSheet">A4 report preview</button>
+          <button type="button" data-tab="verification">Verification</button>
+        </div>
+        <div id="summary" class="tab active"></div>
+        <div id="punch" class="tab"></div>
+        <div id="details" class="tab report"></div>
+        <div id="verification" class="tab report"></div>
+        <div id="batch" class="tab report"></div>
+        <div id="printSheet" class="tab report-preview"></div>
+      </div>
+    </section>
+  </main>
+  <div class="footer">mEngineering · preliminary design tool · first-generation Eurocodes · independently verify before issue</div>
+  <script type="module" src="/platform/tools/pad-footing/src/page.mjs"></script>
+</body>
+</html>

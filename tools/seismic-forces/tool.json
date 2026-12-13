@@ -1,0 +1,41 @@
+{
+  "id": "seismic-forces",
+  "name": "mSeismicForces",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "schema": 1,
+  "folder": "loadings",
+  "labels": [
+    "loading.seismic",
+    "status.wip"
+  ],
+  "entry": "t/seismic-forces/",
+  "fileExtension": "mseis",
+  "description": "Horizontal seismic actions: lateral force method storey forces, shears, overturning and accidental torsion (LFRS), and non-structural element forces (non-LFRS), Singapore BC3:2013 or EN 1998-1 parameters.",
+  "inputs": {
+    "type": "object"
+  },
+  "outputs": {},
+  "permissions": [],
+  "title": "Seismic Forces",
+  "code": "EC8",
+  "category": "general",
+  "designCodes": [
+    { "id": "EN-1998-1", "label": "EC8 · EN 1998-1" },
+    { "id": "BC3-2013", "label": "SG · BCA BC3:2013" }
+  ],
+  "keywords": [
+    "seismic",
+    "earthquake",
+    "lateral force method",
+    "equivalent lateral force",
+    "base shear",
+    "response spectrum",
+    "accidental torsion",
+    "non-structural",
+    "nonlfrs",
+    "lfrs",
+    "singapore",
+    "bc3"
+  ]
+}

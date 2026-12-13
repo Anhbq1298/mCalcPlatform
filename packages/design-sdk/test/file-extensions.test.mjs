@@ -15,8 +15,10 @@ const expected = {
   'composite-beam': 'mcb',
   'fin-plate': 'mfp',
   'mbcolumn-lite': 'mrcol',
+  'pad-footing': 'mpad',
   'punching-shear': 'mpsh',
   'rc-circular-column': 'mccol',
+  'seismic-forces': 'mseis',
   'steel-beam-column': 'msbc',
 };
 
