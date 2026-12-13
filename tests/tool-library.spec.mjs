@@ -19,20 +19,22 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 360, height: 780 
       const toolLibrary = library(page);
       const search = toolLibrary.getByRole('searchbox', { name: 'Search tools' });
       await expect(categories(toolLibrary, 'All')).toHaveAttribute('aria-pressed', 'true');
-      await expect(cards(toolLibrary)).toHaveCount(8);
+      await expect(cards(toolLibrary)).toHaveCount(10);
       for (const [toolName, extension] of [
         ['Calculation Worksheet', 'mccv'], ['RC Column', 'mrcol'], ['Circular RC Column', 'mccol'],
         ['Steel Beam-Column', 'msbc'], ['Composite Beam', 'mcb'], ['Punching Shear', 'mpsh'],
         ['Embedded Plate & Concrete Breakout', 'mcbo'], ['Fin Plate Connection', 'mfp'],
+        ['Pad Footing', 'mpad'], ['Seismic Forces', 'mseis'],
       ]) {
         const card = cards(toolLibrary).filter({ has: page.getByRole('heading', { name: toolName, exact: true }) });
-        await expect(card.locator('.tool-wip')).toHaveCount(['mpsh', 'mcbo', 'mfp'].includes(extension) ? 1 : 0);
+        await expect(card.locator('.tool-wip')).toHaveCount(['mpsh', 'mcbo', 'mfp', 'mpad', 'mseis'].includes(extension) ? 1 : 0);
         await expect(card.getByRole('button', { name: 'Open .' + extension, exact: true })).toBeVisible();
         await expect(card.locator('input[type=file]')).toHaveAttribute('accept', '.' + extension);
       }
       await expect(badge(toolLibrary)).toHaveText([
         'EC4 · EN 1994-1-1', 'EC2 · EN 1992-4', 'EC2 · EN 1992-1-1', 'EC3 · EN 1993-1-8', 'EC3 · EN 1993-1-8',
-        'EC2 · EN 1992-1-1', 'EC2 · EN 1992-1-1', 'EC2 · EN 1992-1-1', 'EC3 · EN 1993-1-1',
+        'EC2 · EN 1992-1-1', 'EC2 · EN 1992-1-1', 'EC7 · EN 1997-1', 'EC2 · EN 1992-1-1', 'EC2 · EN 1992-1-1',
+        'EC8 · EN 1998-1', 'SG · BCA BC3:2013', 'EC3 · EN 1993-1-1',
       ]);
       const firstRow = await cards(toolLibrary).evaluateAll(elements =>
         elements.filter(element => element.offsetTop === elements[0].offsetTop).length);
@@ -44,7 +46,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 360, height: 780 
       await page.keyboard.press('Enter');
       await expect(concrete).toBeFocused();
       await expect(concrete).toHaveAttribute('aria-pressed', 'true');
-      await expect(cards(toolLibrary)).toHaveCount(4);
+      await expect(cards(toolLibrary)).toHaveCount(5);
       await search.fill('EN-1992-1-1 circular');
       await expect(cards(toolLibrary)).toHaveCount(1);
       await expect(toolLibrary.getByRole('heading', { name: 'Circular RC Column' })).toBeVisible();
@@ -55,9 +57,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 360, height: 780 
       await categories(toolLibrary, 'Composite').click();
       await expect(badge(toolLibrary)).toHaveText('EC4 · EN 1994-1-1');
       await categories(toolLibrary, 'General').click();
-      await expect(cards(toolLibrary)).toHaveCount(1);
+      await expect(cards(toolLibrary)).toHaveCount(2);
       await expect(toolLibrary.getByRole('heading', { name: 'Calculation Worksheet' })).toBeVisible();
-      await expect(badge(toolLibrary)).toHaveCount(0);
+      await expect(badge(toolLibrary)).toHaveText(['EC8 · EN 1998-1', 'SG · BCA BC3:2013']);
       await expect(page).toHaveURL(/#tools$/);
     });
 
@@ -72,12 +74,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 360, height: 780 
       await dialog.getByRole('button', { name: 'Save' }).click();
       await page.getByRole('button', { name: '+ Add design module', exact: true }).click();
       await expect(categories(dialog, 'All')).toHaveAttribute('aria-pressed', 'true');
-      await expect(cards(dialog)).toHaveCount(8);
-      await expect(dialog.locator('.tool-wip')).toHaveText(['WIP', 'WIP', 'WIP']);
+      await expect(cards(dialog)).toHaveCount(10);
+      await expect(dialog.locator('.tool-wip')).toHaveText(Array(5).fill('WIP'));
       const search = dialog.getByRole('searchbox', { name: 'Search modules' });
       await expect(search).toBeFocused();
       await categories(dialog, 'Concrete').click();
-      await expect(badge(dialog)).toHaveText(['EC2 · EN 1992-4', 'EC2 · EN 1992-1-1', 'EC3 · EN 1993-1-8', ...Array(3).fill('EC2 · EN 1992-1-1')]);
+      await expect(badge(dialog)).toHaveText(['EC2 · EN 1992-4', 'EC2 · EN 1992-1-1', 'EC3 · EN 1993-1-8', 'EC2 · EN 1992-1-1',
+        'EC2 · EN 1992-1-1', 'EC7 · EN 1997-1', 'EC2 · EN 1992-1-1', 'EC2 · EN 1992-1-1']);
       await search.fill('mbcolumn-lite ec2');
       await expect(cards(dialog)).toHaveCount(1);
       await dialog.getByRole('heading', { name: 'RC Column', exact: true }).click();
@@ -87,7 +90,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 360, height: 780 
       await categories(dialog, 'General').click();
       await expect(add).toBeDisabled();
       await search.clear();
-      await expect(badge(dialog)).toHaveCount(0);
+      await expect(badge(dialog)).toHaveText(['EC8 · EN 1998-1', 'SG · BCA BC3:2013']);
       await categories(dialog, 'Concrete').click();
       await expect(name).toHaveValue('Level 3 column');
       await expect(dialog.getByRole('radio', { name: 'RC Column', exact: true })).toBeChecked();
@@ -172,8 +175,8 @@ test('opens a native worksheet file as an editable Canvas design', async ({ page
 });
 
 
-test('shows WIP on both standalone calculator pages', async ({ page }) => {
-  for (const route of ['punching-shear', 'conc-breakout']) {
+test('shows WIP on the standalone calculator pages', async ({ page }) => {
+  for (const route of ['punching-shear', 'conc-breakout', 'pad-footing', 'seismic-forces']) {
     await page.goto('./t/' + route + '/?new=1');
     const status = page.locator('.titlebar .tool-wip');
     await expect(status).toHaveText('WIP');

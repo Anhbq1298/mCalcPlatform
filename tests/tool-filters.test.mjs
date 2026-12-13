@@ -12,10 +12,10 @@ const ids = matches => matches.map(tool => tool.id).sort();
 test('lists registered tools under All and their declared category', () => {
   assert.deepEqual(filterTools(tools), tools);
   for (const [category, expected] of [
-    ['concrete', ['conc-breakout', 'mbcolumn-lite', 'punching-shear', 'rc-circular-column']],
+    ['concrete', ['conc-breakout', 'mbcolumn-lite', 'pad-footing', 'punching-shear', 'rc-circular-column']],
     ['steel', ['fin-plate', 'steel-beam-column']],
     ['composite', ['composite-beam']],
-    ['general', ['calccanvas']],
+    ['general', ['calccanvas', 'seismic-forces']],
   ]) {
     assert.deepEqual(ids(filterTools(tools, { category })), expected);
   }
@@ -25,8 +25,10 @@ test('searches names, IDs, categories and explicit codes with case and punctuati
   for (const [query, expected] of [
     ['mCaLcCaNvAs', ['calccanvas']],
     ['punching-SHEAR', ['punching-shear']],
-    ['gEnErAl', ['calccanvas']],
-    ['EC2 · EN 1992-1-1', ['conc-breakout', 'mbcolumn-lite', 'punching-shear', 'rc-circular-column']],
+    ['gEnErAl', ['calccanvas', 'seismic-forces']],
+    ['EC2 · EN 1992-1-1', ['conc-breakout', 'mbcolumn-lite', 'pad-footing', 'punching-shear', 'rc-circular-column']],
+    ['ec8 bc3', ['seismic-forces']],
+    ['EN-1997-1 annex d', ['pad-footing']],
     ['en-1993-1-1', ['conc-breakout', 'fin-plate', 'steel-beam-column']], // terms match EN 1993-1-8 too
     ['en-1992-4', ['conc-breakout']],
     ['ec4', ['composite-beam']],

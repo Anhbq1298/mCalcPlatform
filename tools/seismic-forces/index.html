@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mSeismicForces</title>
+</head>
+<body>
+  <a class="skip noPrint" href="#verdict">Skip to results</a>
+  <header class="titlebar">
+    <div>
+      <h1><span style="font-weight:700;color:var(--ink)">mSeismicForces</span> <span id="modeLabel">LFRS</span></h1>
+      <small id="basisLine">Equivalent lateral force method · EN 1998-1 §4.3.3.2 · Singapore BC3:2013</small>
+      <div class="statusline" id="liveStatus" role="status">Preparing</div>
+    </div>
+    <div class="actions noPrint">
+      <button type="button" data-action="import">Import v1.0 file</button>
+      <input accept=".msflfrs,.msfnonlfrs,.msf,.json" hidden id="legacy-file" type="file">
+      <button type="button" data-result-action data-action="tex">Export LaTeX</button>
+      <button type="button" class="primary" data-result-action data-action="print">Print / PDF</button>
+    </div>
+  </header>
+  <nav aria-label="Calculation views" class="modebar noPrint">
+    <button type="button" class="active" id="tabStory" data-mode="story">Building · LFRS</button>
+    <button type="button" id="tabComp" data-mode="comp">Components · non-LFRS</button>
+    <button type="button" id="tabVerify" data-mode="verify">Verification</button>
+    <div class="quick" id="quick">
+      <a href="#design-inputs">Inputs</a><a href="#verdict">Results</a><a href="#diagrams">Diagrams</a>
+      <a href="#schedule">Schedule</a><a href="#output">Force table</a><a href="#method">Detailed calculation</a>
+    </div>
+  </nav>
+  <main>
+    <div class="layout" id="calc">
+      <aside aria-label="Design inputs" class="inputs panel" id="design-inputs">
+        <section class="card">
+          <div class="eyebrow">Project &amp; code basis</div>
+          <h2>Seismic parameters</h2>
+          <div class="fields">
+            <label class="wide">Project<input id="project"></label>
+            <label class="wide">Code profile<select id="profile">
+              <option value="sg">Singapore — BC3:2013</option>
+              <option value="ec">EN 1998-1 — custom / recommended NDPs</option>
+            </select></label>
+            <label>Ground profile<select id="ground"></select></label>
+            <label>Building class<select id="class"></select></label>
+            <label>a<sub>gR</sub> [m/s²]<input id="ag" min="0" step=".001" type="number"></label>
+            <label>γ<sub>I</sub> [–]<input id="gi" min="0.01" step=".1" type="number"></label>
+            <label>S [–]<input id="s" min=".01" step=".01" type="number"></label>
+            <label>T<sub>B</sub> [s]<input id="tb" min=".001" step=".01" type="number"></label>
+            <label>T<sub>C</sub> [s]<input id="tc" min=".001" step=".01" type="number"></label>
+            <label>T<sub>D</sub> [s]<input id="td" min=".001" step=".01" type="number"></label>
+            <label>T<sub>1,X</sub> [s]<input id="tx" min=".001" step=".01" type="number"></label>
+            <label>T<sub>1,Y</sub> [s]<input id="ty" min=".001" step=".01" type="number"></label>
+          </div>
+          <div class="subtle muted">White fields with blue values are editable; grey fields are fixed or inactive. SG spectrum values are fixed presets; periods are from structural analysis. g = 9.81 m/s². EN 1998-1 presets are the Type 1 spectrum; enter Type 2 or National Annex values with the Custom ground type.</div>
+        </section>
+        <section class="card" id="storyOptions">
+          <div class="eyebrow">Analysis settings</div>
+          <h2>Lateral force method</h2>
+          <div class="fields">
+            <label>q<sub>X</sub><input id="qx" min="1" step=".1" type="number"></label>
+            <label>q<sub>Y</sub><input id="qy" min="1" step=".1" type="number"></label>
+            <label class="wide">System / ductility<select id="system">
+              <option value="rc">RC · DCL</option><option value="steel">Steel / composite · DCL</option><option value="other">Other / engineer-selected q</option>
+            </select></label>
+            <label class="wide" id="sgMethodLabel">SG spectrum convention<select id="sgMethod">
+              <option value="bc3">BC3 §3.2 + β floor (conservative hybrid)</option>
+              <option value="pure">BC3 §3.2 literal (guide reproduction; no floor)</option>
+              <option value="na">EC8 §3.2.2.5 + SG 2013 NA parameters (direct)</option>
+            </select></label>
+            <label class="wide" id="betaLabel">β (EC8 spectrum lower bound)<input id="beta" max="1" min="0" step=".01" type="number"></label>
+            <label class="wide">Storey weight input<select id="weightMode">
+              <option value="loads">G + ψ₂ φ Q</option><option value="direct">Direct seismic weight W</option>
+            </select></label>
+          </div>
+          <label class="check"><input id="regular" type="checkbox">Regular in elevation (engineer confirmed)</label>
+          <label class="check"><input id="modal" type="checkbox">Higher modes not significant (engineer confirmed)</label>
+          <label class="check"><input id="major" type="checkbox">Very major A&amp;A / existing building (manual scope review)</label>
+          <label>BC3 topmost habitable floor height (m; 0 = highest modelled level)<input id="hScope" min="0" step="any" type="number"></label>
+          <p class="muted">Confirm habitable height separately if roof/plant mass levels are higher. A zero value is a provisional screening assumption.</p>
+          <p class="muted">Linear height distribution, two independent directions, ±5% accidental eccentricity. No modal analysis.</p>
+        </section>
+        <section class="card hidden" id="compOptions">
+          <div class="eyebrow">Component settings</div>
+          <h2>Supporting building</h2>
+          <div class="fields">
+            <label>Height H [m]<input id="h" min=".01" step=".1" type="number"></label>
+            <label>Component period mode<select id="periodMode">
+              <option value="res">Resonance envelope</option><option value="rigid">Rigid (Tₐ=0)</option><option value="manual">Manual Tₐ</option>
+            </select></label>
+          </div>
+          <p class="muted">Resonance is the maximum of the simplified equation for fixed z/H. Life-safety / dangerous items may require a floor response spectrum; the simplified result is screening only.</p>
+        </section>
+        <section class="card source">
+          <h2>References</h2>
+          <p><a href="https://isomer-user-content.by.gov.sg/338/d7092c1f-3b73-4e1c-a6ab-58a71a16d278/bc3-2013.pdf" target="_blank" rel="noopener">BC3:2013</a> · §§1–5</p>
+          <p><a href="https://isomer-user-content.by.gov.sg/338/f4981fc1-976b-4857-b633-adb9fc216575/bc3-2013_cal.pdf" target="_blank" rel="noopener">BCA example calculations</a> · pp. 9–13</p>
+          <p><a href="https://www.singaporestandardseshop.sg/Product/SSPdtDetail/8f16a66c-98a1-4965-9755-cf2e62b09da0" target="_blank" rel="noopener">Singapore NA catalogue</a> · confirm licensed project edition</p>
+          <p>EN 1998-1:2004 · §§3.2.2, 4.3.2, 4.3.3, 4.3.5. EC2 is for concrete resistance, not seismic action.</p>
+        </section>
+      </aside>
+      <section aria-label="Engineering diagrams" class="stage" id="diagrams">
+        <div class="stagebar"><h2>Seismic action diagrams</h2><span class="muted">Horizontal actions · kN, m, s</span></div>
+        <div class="stagebody">
+          <div class="diagram">
+            <div class="diagram-head">
+              <h3>Building elevation / force application</h3>
+              <div aria-label="Diagram force direction" class="direction-toggle noPrint" role="group">
+                <button type="button" aria-pressed="true" data-axis="X">X</button>
+                <button type="button" aria-pressed="false" data-axis="Y">Y</button>
+              </div>
+            </div>
+            <div id="elevation"></div>
+          </div>
+          <div class="charts" id="charts"></div>
+        </div>
+      </section>
+      <section aria-label="Calculation summary" class="verdict-panel panel" id="verdict">
+        <div class="sectiontitle">
+          <div><div class="eyebrow">Calculated actions · not resistance</div><h2 id="resultTitle">Equivalent lateral forces</h2></div>
+          <span class="pill" id="codeBadge"></span>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <div class="alert-heading">Applicability checks</div>
+        <div id="alerts"></div>
+        <p class="muted">No resistance or anchorage capacity assessment. Numerical results do not establish code compliance.</p>
+      </section>
+      <section class="schedule" id="schedule">
+        <div class="sectiontitle">
+          <h2 id="inputTitle">Storey input</h2>
+          <div class="actions noPrint">
+            <button type="button" data-action="add-row">+ Add row</button>
+            <button type="button" data-action="sample-rows">Reset sample</button>
+            <button type="button" data-result-action data-action="csv">Export results CSV</button>
+          </div>
+        </div>
+        <p class="muted"><b>Editable inputs</b> · White fields / blue values. Grey fields are fixed or inactive. Scroll the table horizontally to access all columns.</p>
+        <p class="muted" id="inputHint"></p>
+        <div class="tablewrap"><table id="inputTable"></table></div>
+      </section>
+      <section class="output" id="output">
+        <h2 id="outTitle">Storey results</h2>
+        <div class="tablewrap"><table id="outputTable"></table></div>
+        <p class="muted" id="outNote"></p>
+      </section>
+      <section class="method" id="method">
+        <div class="calc-method-head">
+          <h2>Detailed calculation</h2>
+          <div class="calc-method-actions noPrint">
+            <button type="button" id="expandSteps">Expand all</button>
+            <button type="button" id="collapseSteps">Collapse all</button>
+          </div>
+        </div>
+        <p class="muted">Step-by-step equations, numerical substitutions and results. Select a step or level to expand. Print / PDF expands all steps.</p>
+        <div id="formulas"></div>
+      </section>
+    </div>
+    <div class="hidden" id="verify">
+      <section class="card">
+        <div class="eyebrow">Independent references / regression</div>
+        <h2>Verification suite</h2>
+        <p>Published rounded examples are distinguished from exact equation tests. A numerical match does not establish design applicability.</p>
+        <div class="actions noPrint">
+          <button type="button" class="primary" data-action="verify">Run verification</button>
+          <button type="button" data-action="example" data-example="jrc">Load JRC building</button>
+          <button type="button" data-action="example" data-example="bca">Load BCA 25-storey case</button>
+          <button type="button" data-action="example" data-example="hilti">Load Hilti component</button>
+        </div>
+        <div id="verifyResults"></div>
+      </section>
+      <section class="card source">
+        <h2>Public reference cases</h2>
+        <p><b>JRC 2012:</b> <a href="https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/EC8_Seismic_Design_of_Buildings-Worked_examples.pdf#page=63" target="_blank" rel="noopener">Worked examples, §2.6.3 Table 2.6.2, printed p.49.</a> Rounded storey masses, total base shear and all 12 floor forces compared.</p>
+        <p><b>BCA:</b> <a href="https://isomer-user-content.by.gov.sg/338/f4981fc1-976b-4857-b633-adb9fc216575/bc3-2013_cal.pdf#page=10" target="_blank" rel="noopener">Example calculations, printed pp.9–11.</a> T = 3.3 s is outside lateral-force applicability; the published rounded coefficient is tested separately from the exact equation. All 25 storeys reconstructed.</p>
+        <p><b>Hilti 2022:</b> <a href="https://device.report/m/26a1b58315338e6f06d9ceda42ded908a20be5e4aa2ec9685684ea2fa35a96f0" target="_blank" rel="noopener">MEP Seismic Manual MT System v1.0, §2.4, pp.15–16.</a> Pipe mass 10 kg/m, bracing spacing 4 m, a<sub>g</sub> = 2.42 m/s², S = 1.35, z/H = 1, Tₐ/T₁ = 1, γₐ = 1, qₐ = 2; published 0.36 kN (rounded weight).</p>
+      </section>
+    </div>
+    <div class="footer">Engineering calculation aid · Horizontal actions only · Independent project-specific engineering review required · Not a compliance certificate.</div>
+  </main>
+  <script type="module" src="/platform/tools/seismic-forces/src/page.mjs"></script>
+</body>
+</html>

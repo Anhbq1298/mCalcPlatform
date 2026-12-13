@@ -1,0 +1,39 @@
+{
+  "id": "pad-footing",
+  "name": "mPadFooting",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "schema": 1,
+  "folder": "foundations",
+  "labels": [
+    "member.foundation",
+    "status.wip"
+  ],
+  "entry": "t/pad-footing/",
+  "fileExtension": "mpad",
+  "description": "Isolated RC pad footing under one rectangular column: compression-only biaxial contact, EC7 bearing and sliding, EC2 flexure, one-way shear, punching and batch load cases.",
+  "inputs": {
+    "type": "object"
+  },
+  "outputs": {},
+  "permissions": [],
+  "title": "Pad Footing",
+  "code": "EC2",
+  "category": "concrete",
+  "designCodes": [
+    { "id": "EN-1992-1-1", "label": "EC2 · EN 1992-1-1" },
+    { "id": "EN-1997-1", "label": "EC7 · EN 1997-1" }
+  ],
+  "keywords": [
+    "pad footing",
+    "isolated footing",
+    "spread footing",
+    "foundation",
+    "bearing pressure",
+    "partial contact",
+    "annex d",
+    "sliding",
+    "punching",
+    "eurocode 7"
+  ]
+}
